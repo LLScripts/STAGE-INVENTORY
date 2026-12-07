@@ -1,0 +1,21 @@
+# Entwicklungscheckliste
+- [ ] T00: Abhängigkeiten/Hardware-Spikes und Entscheidungsprotokoll; Projekt scaffold, pnpm, TypeScript strict, lint, CI.
+- [ ] T01: Prisma-Schema und Migrationen; Setup, Auth, TOTP, Rollen, Einladungen, Sessions, Workspace, API-Keys, Audit.
+- [ ] T02: Assets CRUD, Kategorien/Präfixe, Custom Fields, Nummerntransaktionen, Dateien, Vorlagen, Bulk, Duplikate.
+- [ ] T03: Mengen, Verbrauch, Stock-Ledger, Standorte, Bewegungen, Sets, Kabelprüfung.
+- [ ] T04: Rack-Editor, HE-Validierung, Seiten, Case-Hierarchie, Inhaltsprüfung, Summen, Drucklisten.
+- [ ] T05: Ausleihe, externe Empfänger, Teilrückgaben, Reservierung, Event, Kalender, Packlisten, Konflikte.
+- [ ] T06: Inventur-Snapshot, Scan, Berichte, Abschluss und Abweichungen.
+- [ ] T07: Wartung, Reparatur, Defekte, Erinnerungsworker.
+- [ ] T08: Scan-Komponenten für Kamera/HID, Modi, unbekannte Codes, Produktcode-Suche, Feedback.
+- [ ] T09: Label Studio, echte Codes, PNG/PDF, Profile, Rack-/Case-Labels, öffentliche Links, Druckjobs/Agent.
+- [ ] T10: QL-800 Hardwareabnahme, Schwarz-Rot und Rollenprofile.
+- [ ] T11: Sync-API, Offline-Datenbank, Outbox, Dateien, Konflikte, UI, Reconnect.
+- [ ] T12: CSV Import/Export, Excel, Suche, Bulk, Papierkorb und Verlauf.
+- [ ] T13: Dashboard, Präferenzen, Favoriten, Shortcuts, Logo, Hilfe, komplette deutsche UI.
+- [ ] T14: In-App, WebSocket, FCM und Windows Notifications, biometrische App-Sperre.
+- [ ] T15: PowerShell-Setup/Update/Restore, Compose, Status/Logs, Backup-Center, Migrationstests.
+- [ ] T16: Electron EXE, APK, Agent Installer, CI Release, Update-Manifest, Checksums.
+- [ ] T17: Security-Tests und Fixes.
+- [ ] T18: Performance, End-to-End, Traceability-Matrix, README, Changelog, Release-Abnahme.
+Jeder Task: API+UI+Tests+Dokumentation soweit zutreffend. Status nur nach tatsächlicher Prüfung ändern. Blocker in BLOCKERS.md mit Reproduktionsschritten und verbleibendem Umfang.
