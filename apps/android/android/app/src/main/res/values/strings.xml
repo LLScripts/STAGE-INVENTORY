@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">STAGE INVENTORY</string>
+    <string name="title_activity_main">STAGE INVENTORY</string>
+    <string name="package_name">de.stageinventory.android</string>
+    <string name="custom_url_scheme">de.stageinventory.android</string>
+</resources>

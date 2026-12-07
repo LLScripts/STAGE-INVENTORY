@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: stage_test
+          POSTGRES_PASSWORD: local_ci_fixture
+          POSTGRES_DB: stage_inventory_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stage_test -d stage_inventory_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: npm install --global pnpm@10.34.9
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/stage-pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm verify
+        env:
+          STAGE_TEST_DATABASE_URL: postgresql://stage_test:local_ci_fixture@127.0.0.1:5432/stage_inventory_test
+          STAGE_TEST_PG_BIN: /usr/lib/postgresql/18/bin
+          STAGE_PERF: '1'
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+        env:
+          STAGE_TEST_DATABASE_URL: postgresql://stage_test:local_ci_fixture@127.0.0.1:5432/stage_inventory_test

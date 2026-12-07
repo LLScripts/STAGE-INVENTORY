@@ -1,0 +1,25 @@
+{
+  "name": "@stage/desktop",
+  "version": "0.1.0",
+  "productName": "STAGE INVENTORY",
+  "description": "Inventarverwaltung für Veranstaltungstechnik",
+  "author": "STAGE INVENTORY",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "start": "electron .",
+    "package:win": "pnpm build && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": { "electron": "45.6.1", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "de.stage.inventory",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "resources/**/*", "package.json"],
+    "protocols": [{ "name": "STAGE INVENTORY", "schemes": ["stageinventory"] }],
+    "win": { "target": "nsis", "artifactName": "StageInventory-Setup.exe", "icon": "resources/stage.ico", "signExecutable": false },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false }
+  }
+}

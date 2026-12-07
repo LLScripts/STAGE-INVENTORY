@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+overrides:
+  '@prisma/config>effect': '3.22.6'
+  '@fastify/swagger-ui>@fastify/static': '10.1.12'
+  'archiver-node>minimatch': '11.0.11'
+  'readdir-glob>minimatch': '11.0.11'
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - '@tailwindcss/oxide'
+  - electron
+  - esbuild
+  - prisma

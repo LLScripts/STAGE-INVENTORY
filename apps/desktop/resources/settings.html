@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STAGE INVENTORY – Server</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <main>
+    <p class="brand">STAGE <span>INVENTORY</span></p>
+    <h1>Server verbinden</h1>
+    <p>Trage die HTTPS-Adresse deiner STAGE-INVENTORY-Installation ein.</p>
+    <form>
+      <label for="server">Server-Adresse</label>
+      <input id="server" type="url" autocomplete="off" placeholder="https://inventar.example.org" maxlength="255" required autofocus>
+      <button>Verbinden</button>
+    </form>
+    <p id="error" role="alert"></p>
+  </main>
+  <script src="settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,1026 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkspaceKind {
+  PRIVATE
+  SHARED
+}
+
+model Installation {
+  id Int @id
+  syncEpoch String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("installations")
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  username String @unique @db.VarChar(64)
+  displayName String @db.VarChar(100)
+  passwordHash String
+  isSystemAdmin Boolean @default(false)
+  disabledAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  workspaces Workspace[]
+  memberships WorkspaceMember[]
+  sessions Session[]
+  totp TotpCredential?
+  recoveryCodes RecoveryCode[]
+  apiKeys ApiKey[]
+  pushTokens PushToken[]
+
+  @@map("users")
+}
+
+model Workspace {
+  id String @id @default(uuid()) @db.Uuid
+  name String @db.VarChar(100)
+  kind WorkspaceKind
+  ownerId String @db.Uuid
+  owner User @relation(fields: [ownerId], references: [id])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+  brandName String? @db.VarChar(100)
+  brandLogo String?
+
+  roles Role[]
+  members WorkspaceMember[]
+  invitations Invitation[]
+  apiKeys ApiKey[]
+  audit AuditLog[]
+  categories Category[]
+  assets Asset[]
+  fields CustomField[]
+  templates AssetTemplate[]
+  assetFiles AssetFile[]
+  mutationReceipts MutationReceipt[]
+  locations Location[]
+  stockTransactions StockTransaction[]
+  movements AssetMovement[]
+  setMembers SetMember[]
+  cableTests CableTest[]
+  rackProfiles RackProfile[]
+  placements AssetPlacement[]
+  bookings Booking[]
+  bookingItems BookingItem[]
+  loanReturns LoanReturn[]
+  inventories Inventory[]
+  inventoryItems InventoryItem[]
+  inventoryScans InventoryScan[]
+  maintenanceTasks MaintenanceTask[]
+  maintenanceRecords MaintenanceRecord[]
+  repairs Repair[]
+  notifications Notification[]
+  barcodes AssetBarcode[]
+  labelTemplates LabelTemplate[]
+  labelProfiles LabelProfile[]
+  printAgents PrintAgent[]
+  printers Printer[]
+  printJobs PrintJob[]
+  publicLinks PublicLink[]
+  syncChanges SyncChange[]
+  favorites Favorite[]
+  recentAssets RecentAsset[]
+
+  @@index([ownerId])
+  @@map("workspaces")
+}
+
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  name String @db.VarChar(64)
+  systemCode String? @db.VarChar(20)
+  permissions String[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  members WorkspaceMember[]
+  invitations Invitation[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@unique([workspaceId, systemCode])
+  @@map("roles")
+}
+
+model WorkspaceMember {
+  workspaceId String @db.Uuid
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [workspaceId, roleId], references: [workspaceId, id])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+model Invitation {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  roleId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  role Role @relation(fields: [workspaceId, roleId], references: [workspaceId, id])
+  tokenHash String @unique
+  username String @db.VarChar(64)
+  expiresAt DateTime @db.Timestamptz(3)
+  usedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, expiresAt])
+  @@map("invitations")
+}
+
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id])
+  accessHash String @unique
+  accessExpiresAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  reauthenticatedAt DateTime @default(now()) @db.Timestamptz(3)
+  device String @db.VarChar(200)
+  remember Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  refreshTokens RefreshToken[]
+  pushTokens PushToken[]
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  hash String @id
+  sessionId String @db.Uuid
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  usedAt DateTime? @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+model AuthChallenge {
+  hash String @id
+  userId String @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  usedAt DateTime? @db.Timestamptz(3)
+  remember Boolean
+
+  @@index([expiresAt])
+  @@map("auth_challenges")
+}
+
+model TotpCredential {
+  userId String @id @db.Uuid
+  user User @relation(fields: [userId], references: [id])
+  encryptedSecret String?
+  pendingSecret String?
+  pendingExpiresAt DateTime? @db.Timestamptz(3)
+  lastStep BigInt @default(-1)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("totp_credentials")
+}
+
+model RecoveryCode {
+  hash String @id
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usedAt DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+model ApiKey {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  userId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+  hash String @unique
+  name String @db.VarChar(100)
+  scope String[]
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, userId])
+  @@map("api_keys")
+}
+
+model AuditLog {
+  id BigInt @id @default(autoincrement())
+  workspaceId String? @db.Uuid
+  workspace Workspace? @relation(fields: [workspaceId], references: [id])
+  actorId String? @db.Uuid
+  action String @db.VarChar(100)
+  entityId String? @db.Uuid
+  oldJson Json?
+  newJson Json?
+  requestId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, id])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model UserPreference {
+  userId String @id @db.Uuid
+  values Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  @@map("user_preferences")
+}
+
+enum AssetType {
+  DEVICE
+  CABLE
+  RACK
+  CASE
+  QUANTITY
+  CONSUMABLE
+  SET
+  OTHER
+}
+
+enum AssetCondition {
+  NEW
+  VERY_GOOD
+  GOOD
+  USED
+  DAMAGED
+  BROKEN
+  UNKNOWN
+}
+
+enum AssetStatus {
+  AVAILABLE
+  IN_USE
+  RESERVED
+  LOANED
+  IN_REPAIR
+  MISSING
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  BOOLEAN
+  CHOICE
+  URL
+}
+
+enum AssetFileKind {
+  PHOTO
+  INVOICE
+  MANUAL
+}
+
+model Category {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  parentId String? @db.Uuid
+  parent Category? @relation("CategoryTree", fields: [workspaceId, parentId], references: [workspaceId, id])
+  children Category[] @relation("CategoryTree")
+  name String @db.VarChar(100)
+  prefix String @db.VarChar(8)
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  assets Asset[]
+  fields CustomField[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, parentId])
+  @@map("categories")
+}
+
+model NumberCounter {
+  prefix String @id @db.VarChar(8)
+  nextNumber BigInt
+
+  @@map("number_counters")
+}
+
+model Asset {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  inventoryNumber String @unique @db.VarChar(35)
+  type AssetType
+  categoryId String? @db.Uuid
+  category Category? @relation(fields: [workspaceId, categoryId], references: [workspaceId, id])
+  name String @db.VarChar(100)
+  manufacturer String? @db.VarChar(150)
+  model String? @db.VarChar(150)
+  serialNumber String? @db.VarChar(150)
+  description String?
+  condition AssetCondition @default(UNKNOWN)
+  status AssetStatus @default(AVAILABLE)
+  ownerId String? @db.Uuid
+  responsibleId String? @db.Uuid
+  tags String[] @default([])
+  purchaseDate DateTime? @db.Date
+  purchasePrice Decimal? @db.Decimal(14, 2)
+  currency String? @db.Char(3)
+  productUrl String?
+  weight Decimal? @db.Decimal(12, 3)
+  powerW Decimal? @db.Decimal(12, 3)
+  notes String?
+  details Json @default("{}")
+  customValues Json @default("{}")
+  quantity Decimal @default(1) @db.Decimal(18, 3)
+  unit String? @db.VarChar(32)
+  locationId String? @db.Uuid
+  location Location? @relation(fields: [workspaceId, locationId], references: [workspaceId, id])
+  lastCableTest DateTime? @db.Timestamptz(3)
+  lastInventoryAt DateTime? @db.Timestamptz(3)
+  archivedAt DateTime? @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  files AssetFile[]
+  stockTransactions StockTransaction[]
+  movements AssetMovement[]
+  setMembers SetMember[] @relation("SetContainer")
+  memberInSets SetMember[] @relation("SetContent")
+  cableTests CableTest[]
+  rackProfile RackProfile?
+  children AssetPlacement[] @relation("PlacementContainer")
+  placement AssetPlacement? @relation("PlacementAsset")
+  bookings BookingItem[]
+  maintenanceTasks MaintenanceTask[]
+  repairs Repair[]
+  barcodes AssetBarcode[]
+  publicLink PublicLink?
+  labelCopies Int @default(1)
+  favorites Favorite[]
+  recentViews RecentAsset[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, status, id])
+  @@index([workspaceId, categoryId, id])
+  @@index([workspaceId, type, id])
+  @@index([workspaceId, locationId, id])
+  @@map("assets")
+}
+
+model CustomField {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  categoryId String? @db.Uuid
+  category Category? @relation(fields: [workspaceId, categoryId], references: [workspaceId, id])
+  name String @db.VarChar(100)
+  type CustomFieldType
+  options String[] @default([])
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  @@index([workspaceId, categoryId])
+  @@map("custom_fields")
+}
+
+model AssetTemplate {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  name String @db.VarChar(100)
+  payload Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  @@unique([workspaceId, name])
+  @@map("asset_templates")
+}
+
+model AssetFile {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  assetId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  storageKey String @unique @db.Uuid
+  name String @db.VarChar(255)
+  mime String @db.VarChar(100)
+  size Int
+  sha256 String @db.Char(64)
+  kind AssetFileKind
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, assetId])
+  @@map("asset_files")
+}
+
+model MutationReceipt {
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  actorId String @db.Uuid
+  key String @db.Uuid
+  fingerprint String @db.Char(64)
+  result Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([workspaceId, actorId, key])
+  @@map("mutation_receipts")
+}
+
+model Location {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  name String @db.VarChar(100)
+  code String @unique @db.VarChar(35)
+  parentId String? @db.Uuid
+  parent Location? @relation("LocationTree", fields: [workspaceId, parentId], references: [workspaceId, id])
+  children Location[] @relation("LocationTree")
+  notes String? @db.VarChar(1000)
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  assets Asset[]
+  movementsFrom AssetMovement[] @relation("MovementFrom")
+  movementsTo AssetMovement[] @relation("MovementTo")
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, parentId])
+  @@map("locations")
+}
+
+model AssetMovement {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  actorId String @db.Uuid
+  fromId String? @db.Uuid
+  from Location? @relation("MovementFrom", fields: [workspaceId, fromId], references: [workspaceId, id])
+  toId String? @db.Uuid
+  to Location? @relation("MovementTo", fields: [workspaceId, toId], references: [workspaceId, id])
+  note String? @db.VarChar(1000)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, assetId, createdAt])
+  @@map("asset_movements")
+}
+
+model StockTransaction {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  actorId String? @db.Uuid
+  operationId String? @db.Uuid
+  delta Decimal @db.Decimal(18, 3)
+  balance Decimal @db.Decimal(18, 3)
+  reason String @db.VarChar(200)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, actorId, operationId])
+  @@index([workspaceId, assetId, createdAt])
+  @@map("stock_transactions")
+}
+
+model SetMember {
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  setId String @db.Uuid
+  set Asset @relation("SetContainer", fields: [workspaceId, setId], references: [workspaceId, id])
+  assetId String @db.Uuid
+  asset Asset @relation("SetContent", fields: [workspaceId, assetId], references: [workspaceId, id])
+  quantity Decimal @db.Decimal(18, 3)
+
+  @@id([workspaceId, setId, assetId])
+  @@index([workspaceId, assetId])
+  @@map("set_members")
+}
+
+enum CableTestResult {
+  PASSED
+  FAILED
+  INCONCLUSIVE
+}
+
+model CableTest {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  actorId String @db.Uuid
+  result CableTestResult
+  note String? @db.VarChar(1000)
+  testedAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, assetId, testedAt])
+  @@map("cable_tests")
+}
+
+enum RackFace {
+  FRONT
+  REAR
+  BOTH
+}
+
+model RackProfile {
+  assetId String @id @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  units Int
+
+  @@unique([workspaceId, assetId])
+  @@map("rack_profiles")
+}
+
+model AssetPlacement {
+  assetId String @id @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  asset Asset @relation("PlacementAsset", fields: [workspaceId, assetId], references: [workspaceId, id])
+  parentId String @db.Uuid
+  parent Asset @relation("PlacementContainer", fields: [workspaceId, parentId], references: [workspaceId, id])
+  quantity Decimal @default(1) @db.Decimal(18, 3)
+  face RackFace?
+  startU Int?
+  heightU Int?
+
+  @@unique([workspaceId, assetId])
+  @@index([workspaceId, parentId])
+  @@map("asset_placements")
+}
+
+enum BookingType {
+  LOAN
+  EVENT
+}
+
+enum BookingStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model Booking {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  type BookingType
+  status BookingStatus @default(ACTIVE)
+  name String @db.VarChar(150)
+  borrowerId String? @db.Uuid
+  externalContact String? @db.VarChar(200)
+  venue String? @db.VarChar(200)
+  notes String? @db.VarChar(1000)
+  startAt DateTime @db.Timestamptz(3)
+  endAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  items BookingItem[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, type, status, startAt])
+  @@index([workspaceId, status, endAt])
+  @@map("bookings")
+}
+
+model BookingItem {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  bookingId String @db.Uuid
+  booking Booking @relation(fields: [workspaceId, bookingId], references: [workspaceId, id])
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  quantity Decimal @db.Decimal(18, 3)
+  packed Decimal @default(0) @db.Decimal(18, 3)
+  returned Decimal @default(0) @db.Decimal(18, 3)
+  conditionBefore AssetCondition?
+  returns LoanReturn[]
+
+  @@unique([workspaceId, id])
+  @@unique([bookingId, assetId])
+  @@index([workspaceId, assetId])
+  @@map("booking_items")
+}
+
+model LoanReturn {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  itemId String @db.Uuid
+  item BookingItem @relation(fields: [workspaceId, itemId], references: [workspaceId, id])
+  actorId String @db.Uuid
+  quantity Decimal @db.Decimal(18, 3)
+  conditionAfter AssetCondition?
+  note String? @db.VarChar(1000)
+  returnedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, itemId, returnedAt])
+  @@map("loan_returns")
+}
+
+model Inventory {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  name String @db.VarChar(100)
+  scope Json
+  actorId String @db.Uuid
+  startedAt DateTime @default(now()) @db.Timestamptz(3)
+  closedAt DateTime? @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  items InventoryItem[]
+  scans InventoryScan[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, startedAt])
+  @@map("inventories")
+}
+
+model InventoryItem {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  inventoryId String @db.Uuid
+  inventory Inventory @relation(fields: [workspaceId, inventoryId], references: [workspaceId, id])
+  assetId String @db.Uuid
+  inventoryNumber String @db.VarChar(35)
+  name String @db.VarChar(100)
+  isQuantity Boolean
+  expectedQty Decimal @db.Decimal(18, 3)
+  actualQty Decimal @default(0) @db.Decimal(18, 3)
+  expectedLocationId String? @db.Uuid
+  expectedLocationName String? @db.VarChar(100)
+  actualLocationId String? @db.Uuid
+  wrongLocation Boolean @default(false)
+  condition AssetCondition?
+  lastScannedAt DateTime? @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  @@unique([inventoryId, assetId])
+  @@unique([inventoryId, inventoryNumber])
+  @@index([workspaceId, inventoryId, id])
+  @@map("inventory_items")
+}
+
+model InventoryScan {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  inventoryId String @db.Uuid
+  inventory Inventory @relation(fields: [workspaceId, inventoryId], references: [workspaceId, id])
+  code String @db.VarChar(200)
+  actorId String @db.Uuid
+  operationId String @db.Uuid
+  outcome String @db.VarChar(16)
+  quantity Decimal @db.Decimal(18, 3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, actorId, operationId])
+  @@index([inventoryId, outcome, createdAt])
+  @@map("inventory_scans")
+}
+
+model MaintenanceTask {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  title String @db.VarChar(100)
+  nextDue DateTime? @db.Date
+  intervalDays Int?
+  lastCompletedAt DateTime? @db.Timestamptz(3)
+  note String? @db.VarChar(1000)
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  records MaintenanceRecord[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, nextDue])
+  @@index([workspaceId, assetId])
+  @@map("maintenance_tasks")
+}
+
+model MaintenanceRecord {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  taskId String @db.Uuid
+  task MaintenanceTask @relation(fields: [workspaceId, taskId], references: [workspaceId, id])
+  actorId String @db.Uuid
+  completedAt DateTime @db.Timestamptz(3)
+  successful Boolean
+  note String? @db.VarChar(1000)
+  cost Decimal? @db.Decimal(14, 2)
+  currency String? @db.Char(3)
+
+  @@index([workspaceId, taskId, completedAt])
+  @@map("maintenance_records")
+}
+
+model Repair {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  description String @db.VarChar(1000)
+  resolution String? @db.VarChar(1000)
+  actorId String @db.Uuid
+  cost Decimal? @db.Decimal(14, 2)
+  currency String? @db.Char(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+
+  @@index([workspaceId, assetId, resolvedAt])
+  @@map("repairs")
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  userId String @db.Uuid
+  entityId String @db.Uuid
+  type String @db.VarChar(32)
+  dueKey String @db.VarChar(32)
+  message String @db.VarChar(320)
+  readAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  deliveries PushDelivery[]
+
+  @@unique([workspaceId, userId, entityId, type, dueKey])
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model PushToken {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id])
+  sessionId String @db.Uuid
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tokenHash String @unique @db.Char(64)
+  encryptedToken String
+  revokedAt DateTime? @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  deliveries PushDelivery[]
+
+  @@index([userId, revokedAt])
+  @@map("push_tokens")
+}
+
+model PushDelivery {
+  notificationId String @db.Uuid
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  tokenId String @db.Uuid
+  token PushToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  nextAttemptAt DateTime @default(now()) @db.Timestamptz(3)
+  sentAt DateTime? @db.Timestamptz(3)
+  attempts Int @default(0)
+
+  @@id([notificationId, tokenId])
+  @@index([sentAt, nextAttemptAt])
+  @@map("push_deliveries")
+}
+
+enum BarcodeKind {
+  PRODUCT
+  CUSTOM
+}
+
+model AssetBarcode {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  value String @db.VarChar(200)
+  symbology String @db.VarChar(16)
+  kind BarcodeKind
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, assetId, value])
+  @@index([workspaceId, value])
+  @@map("asset_barcodes")
+}
+
+model LabelTemplate {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  name String @db.VarChar(100)
+  categoryId String? @db.Uuid
+  layout Json
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version BigInt @default(1)
+  revisions LabelRevision[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, categoryId])
+  @@map("label_templates")
+}
+
+model LabelRevision {
+  templateId String @db.Uuid
+  template LabelTemplate @relation(fields: [templateId], references: [id])
+  version BigInt
+  layout Json
+  name String @db.VarChar(100)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([templateId, version])
+  @@map("label_revisions")
+}
+
+model LabelProfile {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  name String @db.VarChar(100)
+  media String @db.VarChar(20)
+  twoColor Boolean @default(false)
+  version BigInt @default(1)
+  printers Printer[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@map("label_profiles")
+}
+
+model PrintAgent {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  name String @db.VarChar(100)
+  pairingHash String? @unique
+  pairingExpiresAt DateTime? @db.Timestamptz(3)
+  tokenHash String? @unique
+  revokedAt DateTime? @db.Timestamptz(3)
+  lastSeen DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  discovered Json @default("[]")
+  printers Printer[]
+
+  @@unique([workspaceId, id])
+  @@map("print_agents")
+}
+
+model Printer {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  agentId String @db.Uuid
+  agent PrintAgent @relation(fields: [workspaceId, agentId], references: [workspaceId, id])
+  profileId String @db.Uuid
+  profile LabelProfile @relation(fields: [workspaceId, profileId], references: [workspaceId, id])
+  queueName String @db.VarChar(200)
+  name String @db.VarChar(100)
+  mediaConfirmedAt DateTime @db.Timestamptz(3)
+  disabledAt DateTime? @db.Timestamptz(3)
+  version BigInt @default(1)
+  jobs PrintJob[]
+
+  @@unique([workspaceId, id])
+  @@unique([agentId, queueName])
+  @@map("printers")
+}
+
+enum PrintStatus {
+  QUEUED
+  CLAIMED
+  SUBMITTED
+  CONFIRMED
+  FAILED
+  UNKNOWN
+  CANCELLED
+}
+
+model PrintJob {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  printerId String @db.Uuid
+  printer Printer @relation(fields: [workspaceId, printerId], references: [workspaceId, id])
+  status PrintStatus @default(QUEUED)
+  requestedBy String @db.Uuid
+  payload Bytes
+  payloadHash String @db.Char(64)
+  snapshot Json
+  priorJobId String? @db.Uuid
+  queueName String @db.VarChar(200)
+  printerVersion BigInt
+  leaseUntil DateTime? @db.Timestamptz(3)
+  claimHash String? @db.Char(64)
+  resultMessage String? @db.VarChar(200)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([workspaceId, status, createdAt])
+  @@index([printerId, status])
+  @@map("print_jobs")
+}
+
+model PublicLink {
+  assetId String @id @db.Uuid
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  tokenHash String @unique
+  encryptedToken String
+  allowedFields String[]
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, assetId])
+  @@map("public_links")
+}
+
+model SyncChange {
+  sequence BigInt @id @default(autoincrement())
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  entityId String @db.Uuid
+  version BigInt
+  deleted Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, sequence])
+  @@map("sync_changes")
+}
+
+model Favorite {
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  userId String @db.Uuid
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([workspaceId, userId, assetId])
+  @@index([workspaceId, userId, createdAt])
+  @@map("favorites")
+}
+
+model RecentAsset {
+  workspaceId String @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  userId String @db.Uuid
+  assetId String @db.Uuid
+  asset Asset @relation(fields: [workspaceId, assetId], references: [workspaceId, id])
+  seenAt DateTime @db.Timestamptz(3)
+
+  @@id([workspaceId, userId, assetId])
+  @@index([workspaceId, userId, seenAt])
+  @@map("recent_assets")
+}

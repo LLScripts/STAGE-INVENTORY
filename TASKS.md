@@ -1,21 +1,21 @@
 # Entwicklungscheckliste
-- [ ] T00: Abhängigkeiten/Hardware-Spikes und Entscheidungsprotokoll; Projekt scaffold, pnpm, TypeScript strict, lint, CI.
-- [ ] T01: Prisma-Schema und Migrationen; Setup, Auth, TOTP, Rollen, Einladungen, Sessions, Workspace, API-Keys, Audit.
-- [ ] T02: Assets CRUD, Kategorien/Präfixe, Custom Fields, Nummerntransaktionen, Dateien, Vorlagen, Bulk, Duplikate.
-- [ ] T03: Mengen, Verbrauch, Stock-Ledger, Standorte, Bewegungen, Sets, Kabelprüfung.
-- [ ] T04: Rack-Editor, HE-Validierung, Seiten, Case-Hierarchie, Inhaltsprüfung, Summen, Drucklisten.
-- [ ] T05: Ausleihe, externe Empfänger, Teilrückgaben, Reservierung, Event, Kalender, Packlisten, Konflikte.
-- [ ] T06: Inventur-Snapshot, Scan, Berichte, Abschluss und Abweichungen.
-- [ ] T07: Wartung, Reparatur, Defekte, Erinnerungsworker.
-- [ ] T08: Scan-Komponenten für Kamera/HID, Modi, unbekannte Codes, Produktcode-Suche, Feedback.
-- [ ] T09: Label Studio, echte Codes, PNG/PDF, Profile, Rack-/Case-Labels, öffentliche Links, Druckjobs/Agent.
-- [ ] T10: QL-800 Hardwareabnahme, Schwarz-Rot und Rollenprofile.
-- [ ] T11: Sync-API, Offline-Datenbank, Outbox, Dateien, Konflikte, UI, Reconnect.
-- [ ] T12: CSV Import/Export, Excel, Suche, Bulk, Papierkorb und Verlauf.
-- [ ] T13: Dashboard, Präferenzen, Favoriten, Shortcuts, Logo, Hilfe, komplette deutsche UI.
-- [ ] T14: In-App, WebSocket, FCM und Windows Notifications, biometrische App-Sperre.
-- [ ] T15: PowerShell-Setup/Update/Restore, Compose, Status/Logs, Backup-Center, Migrationstests.
-- [ ] T16: Electron EXE, APK, Agent Installer, CI Release, Update-Manifest, Checksums.
-- [ ] T17: Security-Tests und Fixes.
-- [ ] T18: Performance, End-to-End, Traceability-Matrix, README, Changelog, Release-Abnahme.
+- [x] T00: Monorepo, pnpm, TypeScript strict, Lint, CI-Konfiguration und dokumentierte Kompatibilitätsprüfung. Lokaler Lint, Typecheck, Liveness-Test und Build erfolgreich. Physische Abnahmen und ein GitHub-CI-Lauf stehen aus.
+- [x] T01: Prisma-Migration, Web-Setup, Auth, TOTP, Rollen, Einladungen, Sitzungen, Bereiche, API-Schlüssel und Audit. PostgreSQL-Integration und Einrichtung/Anmeldung in Edge geprüft.
+- [x] T02: Inventar-CRUD, Kategorien/Präfixe, eigene Felder, Nummerntransaktionen, Dateien, Vorlagen, Massenerfassung und Duplikate. Parallele Nummernvergabe, 100er-Bulk, Dateirechte und Wiederherstellung mit PostgreSQL geprüft. Erfassung, Bearbeitung und Archiv in Edge geprüft.
+- [x] T03: Mengen- und Verbrauchsartikel, Bestandsjournal, Standorte, Umlagerungen, Sets und Kabelprüfungen. Parallele Entnahme, Retry, Rückgabe und Zyklen mit PostgreSQL geprüft. Bestandsbuchung und Kabelprüfung in Edge geprüft.
+- [x] T04: Rack-Editor, HE-Kollision, Vorder-/Rückseite, Case-Hierarchie, Standortvererbung, Inhaltsprüfung, Summen und Drucklisten. PostgreSQL-Integration und Rack-Drag-and-drop mit Druckansicht in Edge geprüft.
+- [x] T05: Ausleihe, Empfänger, Teilrückgaben, Veranstaltungen, Kalender, Packlisten, Konfliktprüfung und automatische In-App-Rückgabeerinnerungen. PostgreSQL-Integration sowie Ausleihe und Kalender in Edge geprüft.
+- [x] T06: Soll-Snapshot für mehrere Bereiche, Scans, manuelle Korrektur, Abweichungen, expliziter Abschluss sowie CSV- und PDF-Bericht. PostgreSQL-Integration einschließlich Standortwechsel nach Snapshot, Duplikaten und Berichtsausgabe geprüft.
+- [x] T07: Wartungspläne, Intervalle, Ergebnisse, Defekte, Reparaturhistorie und In-App-Erinnerungsworker. PostgreSQL-Integration für Folgetermine, Kosten, Reparaturzustand und idempotente Erinnerungen geprüft.
+- [ ] T08: ZXing, HID-Eingabe, Scanmodi und Android-Kamera mit CameraX/ML Kit im Build. Online- und Offline-Auflösung in Edge geprüft. Reale Kamera-, USB- und Bluetooth-Abnahmen offen.
+- [ ] T09: Label Studio, PNG/PDF, Profile, widerrufbare Links, Druckjobs, automatischer Druck nach Erfassung und C#-Agent implementiert. Code-Decodierung, Rasterdaten und Agent-Protokoll im Softwaretest geprüft. Druck mit realen Medien und Druckern offen.
+- [ ] T10: Hardwareabnahme blockiert. Der Agent erkennt auf dem Host keinen Brother QL-800. Physische Rollen, Maße, Schnitt, Zweifarbdruck und Lesbarkeit ausstehend.
+- [ ] T11: IndexedDB, Service Worker, Android-SQLite, Dateien, Outbox, Konfliktanzeige und WebSocket eingebunden. Edge prüfte Offline-Erfassung, Neustart, Scan und endgültige Nummer. PostgreSQL prüfte Replay, Konflikt, Entzug, Reset und Tombstones. Native Laufzeit und Mehrgeräteabnahme offen.
+- [x] T12: CSV/Excel, Vorschau/Fehlerzeilen, atomare Massenänderung, Suche, Archiv, Papierkorb und Verlauf. PostgreSQL-Integration einschließlich CSV-Formelschutz und Excel-Ausgabe bestanden.
+- [ ] T13: Dashboard, Präferenzen, Favoriten, Shortcuts, Logo und Hilfe eingebunden. Dark, kompakte Darstellung, Favoriten, Schnellsuche, Strg+K, F2, F4 und mobile Navigation in Edge bestanden. Vollständige Tastatur-, Branding- und Geräteabnahme offen.
+- [ ] T14: In-App, WebSocket, optionales FCM, Windows-Benachrichtigungen, Android-Keystore und biometrische Android-App-Sperre implementiert. Socket-Origin und Sitzungswiderruf geprüft. Reales FCM, Android-Sitzung, Gerätesperre und Windows-Toast offen.
+- [ ] T15: Native Windows-Dienste, Status/Logs, Backup-Center, verschlüsselte Sicherung, Restore und Compose. Lokaler Dienststart, Readiness, Deinstallation, Migration mit vorhandenen Daten und Restore mit Datei bestanden. Zielserver-Upgrade und Compose-Ausführung offen.
+- [ ] T16: Windows- und Agent-Installer, Debug-APK, Server-ZIP, SHA-256 und privater Release-Workflow. Electron-Start, Serverdialog und isolierter Renderer sowie beide NSIS-Installationen und Deinstallationen geprüft. Betreiber-Signaturen, CI-Lauf und Geräteupgrade offen.
+- [ ] T17: Rechte, CSRF, Uploadvalidierung, URL-Validierung, Token-Replay, private Releases, WebSocket und Rate Limit geprüft. Produktionsaudit ohne bekannten Befund. Build-Audit und vollständige Sicherheitsmatrix offen.
+- [ ] T18: 10.000-Objekte-Messung, Edge-E2E, Prüfmatrix und Betriebsanleitung vorhanden. Release-Abnahme wartet auf die offenen Gates in BLOCKERS.md.
 Jeder Task: API+UI+Tests+Dokumentation soweit zutreffend. Status nur nach tatsächlicher Prüfung ändern. Blocker in BLOCKERS.md mit Reproduktionsschritten und verbleibendem Umfang.

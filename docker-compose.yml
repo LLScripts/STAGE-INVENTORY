@@ -1,0 +1,73 @@
+name: stage-inventory
+x-stage: &stage
+  build: .
+  image: stage-inventory:0.1.0
+  environment:
+    PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?HTTPS-Serveradresse erforderlich}
+    STAGE_WORKER_EXTERNAL: 'true'
+    BACKUP_HOUR: ${BACKUP_HOUR:-3}
+    TRUST_PROXY_ADDRESSES: ${TRUST_PROXY_ADDRESSES:-}
+    TZ: ${TZ:-Europe/Berlin}
+  secrets: [database_url, session_secret, encryption_key, backup_key, setup_token]
+  volumes: [files:/var/local/stage/data, backups:/var/local/stage/backups]
+  networks: [private, outbound]
+  security_opt: [no-new-privileges:true]
+
+services:
+  db:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_USER: stage_inventory
+      POSTGRES_DB: stage_inventory
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+    secrets: [database_password]
+    volumes: [db:/var/lib/postgresql]
+    networks: [private]
+    healthcheck:
+      test: [CMD, pg_isready, -U, stage_inventory, -d, stage_inventory]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *stage
+    networks: [private]
+    command: [pnpm, --filter, '@stage/database', exec, prisma, migrate, deploy]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *stage
+    command: [node, apps/server/dist/main.js]
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+  worker:
+    <<: *stage
+    command: [node, apps/server/dist/worker-main.js]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+secrets:
+  database_password: { file: ./deploy/secrets/database_password }
+  database_url: { file: ./deploy/secrets/database_url }
+  session_secret: { file: ./deploy/secrets/session_secret }
+  encryption_key: { file: ./deploy/secrets/encryption_key }
+  backup_key: { file: ./deploy/secrets/backup_key }
+  setup_token: { file: ./deploy/secrets/setup_token }
+volumes:
+  db:
+  files:
+  backups:
+networks:
+  private: { internal: true }
+  outbound:
